@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title id = "title">clock</title>
+        <link rel="icon" type="image/png" href="/clock.png">
+        <style>
+            @keyframes rotate {
+                0% {transform:rotate(-5deg)}
+                100% {transform:rotate(5deg)}
+            }
+            @keyframes scale {
+                0% {scale: 1;}
+                100% {scale: 0.93;}
+            }
+            @keyframes disappear {
+                0% {opacity: 100%; scale: 1;}
+                100% {opacity: 0%; scale: 0;}
+            }
+
+            body {
+                margin: 1rem;
+                overflow-x: hidden;
+                overflow-y: scroll;
+                background-color: rgb(14, 31, 39);
+            }
+            #container {
+                background-color: rgb(55, 94, 114);
+                width: 100%;
+                height: fit-content;
+                box-sizing: border-box;
+                min-height: calc(100vh - 32px);
+                display: grid;
+                padding: 1rem;
+                gap: 1rem;
+                border-radius: 2rem;
+                border: 3px solid rgb(121, 167, 169);
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 400px), 1fr)
+                );
+                align-content: baseline;
+            }
+            
+            .timer {
+                min-width: 0;
+                aspect-ratio: 1.414;
+                border: 3px solid rgb(121, 167, 169);
+                background-color: rgb(199, 243, 245);
+                box-sizing: border-box;
+                border-radius: 16px;
+                padding: 1rem;
+                font-size: 2em;
+                font-family: sans-serif;
+                font-weight: bold;
+                color: black;
+
+                transition-duration: 0.3s;
+                transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1); /*easeOutCubic*/
+
+                display: flex;
+                flex-direction: column;
+
+                animation-fill-mode: forwards;
+            }
+            .timer-name {
+                flex: 1;
+            }
+            .timer-time {
+                font-weight: bold;
+                flex: 1;
+            }
+            .timer-bottom {
+                display: flex;
+                flex-direction: row;
+            }
+            .timer-delete-button {
+                transition: filter 0.3s ease-out;
+            }
+            .timer-delete-button:hover {
+                filter: hue-rotate(150deg) saturate(1.5);
+                animation-name: rotate;
+                animation-duration: 0.4s;
+                animation-delay: -0.25s;
+                animation-timing-function: ease-in-out;
+                animation-iteration-count: infinite;
+                animation-direction: alternate;
+            }
+
+            .timer-delete-button:active {
+                filter: hue-rotate(150deg) saturate(1.5);
+                animation-name: scale;
+                animation-duration: 0.3s;
+                animation-delay: 0s;
+                animation-timing-function: ease-out;
+                animation-iteration-count: 1;
+                animation-fill-mode: forwards;
+            }
+
+            #timer-template {
+                display: none;
+            }
+
+            #plus-button {
+                /*
+                background-color: rgb(225, 249, 251);
+                border-color: rgb(199, 243, 245);
+                */
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                user-select: none;
+            }
+            #plus-svg {
+                transition-duration: 0.3s;
+                transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); /*easeOutBack*/
+            }
+            #plus-svg:hover {
+                transform: scale(1.1,1.1);
+                filter: saturate(1.1);
+            }
+            #plus-svg:active {
+                transform: scale(0.9,0.9);
+                filter: brightness(0.95);
+            }
+            input[type="text"] {
+                border: none;
+                outline: none;
+                background-color: transparent;
+                font-size: inherit;
+                color: inherit;
+            }
+            textarea {
+                border: none;
+                outline: none;
+                background-color: transparent;
+                font-size: inherit;
+                font-family: inherit;
+                color: inherit;
+                resize: none;
+            }
+        </style>
+    </head>
+    <body onload = "init()">
+        <div id = "container">
+            <!--
+            <button onclick = "sendNotification()">press to notify</button>
+            -->
+            <div id = "plus-button" class = "timer">
+                <svg width="40%" viewBox="0 0 124 124" fill="none" id = "plus-svg" onclick="createTimer()">
+                    <circle cx="62" cy="62" r="62" fill="rgb(55, 94, 114)"/>
+                    <circle cx="62" cy="62" r="54" fill="rgb(225, 249, 251)"/>
+                    <rect x="57" y="15" width="10" height="94" rx="5" fill="rgb(55, 94, 114)"/>
+                    <rect x="15" y="57" width="94" height="10" rx="5" fill="rgb(55, 94, 114)"/>
+                </svg>
+            </div>
+            <!--padding-->
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+        </div>
+        <div id = "timer-template" class = "timer">
+            <textarea class = "timer-name" placeholder="type something..."></textarea>
+            <div class = "timer-bottom">
+                <input class = "timer-time" type="text" name="clock" size="8" maxlength="8" value="00:00:00">
+                <svg class="timer-delete-button" width="1.5em" viewBox="0 0 124 124" fill="none">
+                    <!--
+                    <rect width="124" height="124" rx="24" fill="#F97316"/>
+                    <path d="M19.375 36.7818V100.625C19.375 102.834 21.1659 104.625 23.375 104.625H87.2181C90.7818 104.625 92.5664 100.316 90.0466 97.7966L26.2034 33.9534C23.6836 31.4336 19.375 33.2182 19.375 36.7818Z" fill="white"/>
+                    <circle cx="63.2109" cy="37.5391" r="18.1641" fill="black"/>
+                    <rect opacity="0.4" x="81.1328" y="80.7198" width="17.5687" height="17.3876" rx="4" transform="rotate(-45 81.1328 80.7198)" fill="#FDBA74"/>
+                    -->
+                    <rect width="124" height="124" rx="24" fill="rgb(55, 94, 114)"/>
+                    <rect width="40" x="42" y="12" height="20" rx="10" fill="rgb(14, 31, 39)"/>
+                    <rect width="100" x="12" y="22" height="20" rx="10" fill="rgb(14, 31, 39)"/>
+                    
+                    <rect width="80" x="22" y="22" height="90" rx="10" fill="rgb(14, 31, 39)"/>
+                    
+                    <rect width="8" x="39" y="43" height="55" rx="4" fill="rgb(55, 94, 114)"/>
+                    <rect width="8" x="58" y="43" height="55" rx="4" fill="rgb(55, 94, 114)"/>
+                    <rect width="8" x="77" y="43" height="55" rx="4" fill="rgb(55, 94, 114)"/>
+                </svg>
+            </div>
+        </div>
+        <script>
+            const titleEl = document.getElementById("title");
+            const containerEl = document.getElementById("container");
+            const timerTemplate = document.getElementById("timer-template");
+            const plusButton = document.getElementById("plus-button");
+            var permission = null;
+
+            var timerThings = [];
+
+            function subtractThing(list, idx) {
+                if(idx < 0) {
+                    return true;
+                }
+                list[idx] --;
+                if(list[idx] < 0) {
+                    list[idx] += 60;
+                    return subtractThing(list, idx-1);
+                }
+                return false;
+            }
+            function runTimers() {
+                for(let i = 0; i < timerThings.length; i ++) {
+                    let thing = timerThings[i].getElementsByClassName("timer-time")[0];
+                    let isFocused = (document.activeElement === thing);
+                    if(!isFocused) {
+                        //check if format is correct
+                        let things = thing.value.split(":");
+                        if(things.length !== 3) continue;
+                        things = things.map(num => {return parseInt(num);});
+                        if(things[2] || things[1] || things[0]) {
+                            subtractThing(things, 2);
+                            if(!things[2] && !things[1] && !things[0]) {
+                                let value = timerThings[i].getElementsByClassName("timer-name")[0].value;
+                                sendNotification(value.split("\n")[0], value.split("\n").slice(1, value.length).join("\n"));
+                            }
+                        }
+                        thing.value = things.map(bob => bob.toString().padStart(2, "0")).join(":");
+                    }
+                }
+            }
+            function deleteTimer(event) {
+                console.log(event.currentTarget);
+                event.currentTarget.timerParentThing.style.animation = "disappear 0.3s ease-in";
+                window.setTimeout(thingy => thingy.remove(), 300, event.currentTarget.timerParentThing);
+            }
+            window.setInterval(runTimers, 1000);
+
+            function copyFromTemplate(template, parent) {
+                let bob = template.cloneNode(true);
+                bob.id = "";
+                bob.hidden = false;
+                parent.insertBefore(bob, plusButton);
+                return bob;
+            }
+            function createTimer() {
+                let bob = copyFromTemplate(timerTemplate, containerEl);
+                let deleteButton = bob.getElementsByClassName("timer-delete-button")[0];
+                deleteButton.timerParentThing = bob;
+                deleteButton.addEventListener("click", deleteTimer);
+
+                let temp = plusButton.style.transition;
+                plusButton.style.transition = "none";
+                plusButton.style.transform = "scale(0,0)";
+                window.setTimeout((bob, transition) => {
+                    bob.style.transition = transition;
+                    bob.style.transform = "scale(1,1)";
+                }, 50, plusButton, temp);
+
+                timerThings.push(bob);
+            }
+            async function init() {
+                // 1. Check if the browser supports notifications
+                if (!("Notification" in window)) {
+                    alert("This browser does not support desktop notifications.");
+                    return;
+                }
+
+                // 2. Ask the user for permission (must be triggered by a user action like a click)
+                permission = await Notification.requestPermission();
+            }
+
+            async function sendNotification(txt="placeholder", txt2="hi") {
+                // 3. Create and display the notification if granted
+                if (permission === "granted") {
+                    const notification = new Notification(txt, {
+                        body: txt2,
+                        icon: "/clock.png" // Optional icon
+                    });
+
+                    // Optional: Handle what happens when the user clicks the notification
+                    notification.onclick = () => {
+                        window.focus();
+                        notification.close();
+                        };
+                }
+            }
+        </script>
+    </body>
+</html>
